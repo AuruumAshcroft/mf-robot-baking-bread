@@ -51,11 +51,17 @@ def main():
     size = jpeg_size(data)
     if size != EXPECTED:
         sys.exit(f"asset dimensions {size}, expected {EXPECTED}")
+    if data[-2:] != b"\xff\xd9":
+        sys.exit("asset is truncated: missing JPEG end-of-image marker")
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     tmp = OUTPUT + ".tmp"
     with open(tmp, "wb") as fh:
         fh.write(data)
     os.replace(tmp, OUTPUT)
+    with open(OUTPUT, "rb") as fh:
+        written = fh.read()
+    if written != data:
+        sys.exit("read-back mismatch: output differs from the asset")
     print(f"wrote {OUTPUT}: {len(data)} bytes, {size[0]}x{size[1]} JPEG")
     print("tiny flour-dusted robot, one enormous lopsided loaf, total pride")
 
